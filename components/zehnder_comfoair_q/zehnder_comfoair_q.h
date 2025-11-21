@@ -1,10 +1,19 @@
 #pragma once
 
-#include <esphome.h>
+#include <string>
+#include <type_traits>
+
+#include <esphome/core/component.h>
+#include <esphome/components/sensor/sensor.h>
+#include <esphome/components/binary_sensor/binary_sensor.h>
+#include <esphome/components/text_sensor/text_sensor.h>
+#include <esphome/components/canbus/canbus.h>
 
 using namespace esphome; // needed for ESP_LOGx to work
 using namespace esphome::canbus;
-
+using namespace esphome::sensor;
+using namespace esphome::binary_sensor;
+using namespace esphome::text_sensor;
 namespace zehnder_comfoair_q
 {
     static const char *const TAG = "comfoairq";
@@ -72,16 +81,18 @@ namespace zehnder_comfoair_q
         // keep template functions in here to make sure they get implemented for all required types by being used from lambdas inside yaml
 
         template <class T, typename U,
-                  typename std::enable_if<std::is_base_of<sensor::Sensor, T>::value || std::is_base_of<binary_sensor::BinarySensor, T>::value, bool>::type = true>
+                  typename std::enable_if_t<std::is_base_of<sensor::Sensor, T>::value ||
+                                                std::is_base_of<binary_sensor::BinarySensor, T>::value,
+                                            int> = 0>
         static void publish_state(T *state_id, U state_value)
         {
             id(state_id).publish_state(state_value);
         }
         template <class T, typename U,
-                  typename std::enable_if<std::is_base_of<text_sensor::TextSensor, T>::value, bool>::type = true>
+                  typename std::enable_if_t<std::is_base_of<text_sensor::TextSensor, T>::value, int> = 0>
         static void publish_state(T *state_id, U state_value)
         {
-            id(state_id).publish_state(to_string(state_value));
+            id(state_id).publish_state(std::to_string(state_value));
         }
 
         template <class T>
@@ -132,22 +143,22 @@ namespace zehnder_comfoair_q
             if (output.length() > 0 || seconds >= 86400)
             {
                 int days = seconds / 86400;
-                output += to_string(days) + "d";
+                output += std::to_string(days) + "d";
                 seconds -= days * 86400;
             }
             if (output.length() > 0 || seconds >= 3600)
             {
                 int hours = seconds / 3600;
-                output += to_string(hours) + "h";
+                output += std::to_string(hours) + "h";
                 seconds -= hours * 3600;
             }
             if (output.length() > 0 || seconds >= 60)
             {
                 int minutes = seconds / 60;
-                output += to_string(minutes) + "m";
+                output += std::to_string(minutes) + "m";
                 seconds -= minutes * 60;
             }
-            output += to_string(seconds) + "s";
+            output += std::to_string(seconds) + "s";
 
             return output;
         }
